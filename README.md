@@ -1,55 +1,46 @@
-# API-тесты для проекта https://testboard.avito.com/
+# API-тесты TestBoard
 
-## Полезные ссылки
+Интеграционные тесты для [TestBoard](https://testboard.avito.com/) написаны на Go. Контракт API описан в [Swagger](https://testboard.avito.com/swagger/index.html). Используются [apitest](https://github.com/steinfletcher/apitest) и [testify](https://github.com/stretchr/testify).
 
-1. [Swagger-спецификация](https://testboard.avito.com/swagger/index.html)
-2. [Техническое задание](https://docs.google.com/document/d/1IZ9SxEcePoQT6lyEmukycp1qNok4HZtok73UQnPwKSA/edit?usp=sharing)
-3. [Библиотека для написания API-тестов](https://github.com/steinfletcher/apitest)
-4. [Мощная библиотека анализа JSON для Go](https://github.com/tidwall/gjson)
+## Подготовка
 
-## Запуск тестов
+1. Установите Go 1.25.1 или новее и [golangci-lint версии 2](https://golangci-lint.run/docs/welcome/install/local/), собранный с поддержкой используемой версии Go.
+2. Склонируйте репозиторий и выполните `go mod download` в его корне.
+3. Подготовьте **два разных** аккаунта TestBoard. Первый создаёт объявления, второй добавляет чужие объявления в избранное. Во втором аккаунте должно быть меньше 50 избранных объявлений.
+4. Создайте в корне проекта файл `.env.override`:
 
-1. Установите любое IDE для разработки: [Jetbrains GoLand](https://www.jetbrains.com/ru-ru/go/) (Платное или по студенческой лицензии), [VS Code](https://code.visualstudio.com/) (бесплатное).
-2. Установите [Git](https://git-scm.com/install/) на компьютер
-3. [Установите](https://go.dev/doc/install) Go версии 1.25.1
-4. [Настройте](https://docs.github.com/ru/authentication/connecting-to-github-with-ssh) доступ к своему Github-аккаунту
-   по SSH-ключу.
-5. Склонируйте себе репозиторий: `git clone <путь к вашему репозиторию>`
-6. Подтяните необходимые зависимости через команду в корне проекта:
+```dotenv
+TEST_LOGIN=first_account@example.com
+TEST_PASSWORD=first_password
+TEST_SECOND_LOGIN=second_account@example.com
+TEST_SECOND_PASSWORD=second_password
+```
+
+`.env.override` исключён из Git. Не добавляйте туда кавычки, если они не являются частью значения. Адрес сервиса по умолчанию задан в `.env` через `API_URL`; для другого стенда его можно переопределить в `.env.override`.
+
+## Запуск
 
 ```bash
-   go mod tidy
+go test -v -count=1 -p 1 ./...
 ```
 
-7. В файле `.env.override` (создайте его в корне, если нет) выставьте правильные значения для переменных окружения:
-
-```
-TEST_LOGIN=your_login
-TEST_PASSWORD=your_password
-```
-
-8. Для запуска всех тестов достаточно выполнить команду в корне проекта:
+Для проверки повторяемости выполните команду три раза. Флаг `-count=1` отключает кэширование результатов Go, а `-p 1` запускает пакеты последовательно и снижает нагрузку на общий стенд. Для запуска одной группы сценариев:
 
 ```bash
-  go test -v ./...
+go test -v -count=1 ./tests/scenarios/createAdvertisement/...
+go test -v -count=1 ./tests/scenarios/favorites/...
 ```
 
-9. Отдельный пакет с тестами можно запустить командой:
+Сценарии создают объявления с уникальными названиями и удаляют их после теста, в том числе при ошибке проверки. Избранное очищается удалением созданного объявления. Для тестов нужны доступный TestBoard и хранилище фотографий; не запускайте тесты параллельно на аккаунтах, которые одновременно используются для других проверок. Повторный запуск также требует, чтобы оба аккаунта оставались действительными.
+
+Тесты проверяют создание объявления, поиск, фотографию, цикл избранного, ошибки авторизации и бизнес-ограничения добавления чужого, собственного и повторного объявления. Ограничение на 50 избранных объявлений требует заполнить аккаунт, поэтому этот случай здесь не автоматизирован: тесты не изменяют существующее избранное пользователя.
+
+В Swagger получение и удаление одного объявления описаны как `GET` и `DELETE /advertisement?id=...`; создание — `POST /advertisement` с фотографией в `multipart/form-data`.
+
+## Логирование и линтер
+
+Шаги и результаты проверок отображаются при запуске с `-v`. Чтобы включить подробный вывод HTTP-запросов и ответов, добавьте `DEBUG=true` в `.env.override`. Такой вывод может содержать токены и данные аккаунта; не публикуйте его без очистки.
 
 ```bash
-  go test -v ./tests/scenarios/myAdvertisement/
-```
-
-## Логирование
-
-Для включения логирования request/response в консоль: выставьте переменную окружения `DEBUG=true` в
-`.env.override`
-
-## Запуск линтера
-
-1. Установить приложение [golangci-lint](https://golangci-lint.run/docs/welcome/install/local/)
-2. Запуск линтера (из корня репозитория):
-
-```bash
-  golangci-lint run
+golangci-lint run
 ```
