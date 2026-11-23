@@ -13,7 +13,7 @@ import (
 func TestSearchByTitle(t *testing.T) {
 	user := fixtures.Setup(t)
 	fields := fixtures.Fields()
-	fixtures.CreateAdvertisement(t, user.Token, fields)
+	fixtures.CreateAdvertisement(t, user.Token, fields, fixtures.AdvertisementPhoto(t))
 	title := fields["title"]
 	middle := title[4:12]
 	cases := []struct{ name, search string }{
@@ -26,6 +26,7 @@ func TestSearchByTitle(t *testing.T) {
 			t.Logf("Шаг: поиск по %q", tc.search)
 			list := advList.GetAdvertisementsList(t, user.Token, tc.search)
 			assertions.ContainsAdvertisementByTitle(t, list.Items, title)
+			t.Logf("Результат: объявление %q найдено", title)
 		})
 	}
 }

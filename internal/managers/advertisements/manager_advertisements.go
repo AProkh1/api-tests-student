@@ -1,25 +1,20 @@
 package advertisements
 
 import (
-	"encoding/json"
-	"io"
+	"fmt"
+	"net/http"
 	"testing"
-
-	"github.com/stretchr/testify/require"
 
 	"api-tests-template/internal/client/http/advertisements"
 	"api-tests-template/internal/managers/advertisements/models"
+	"api-tests-template/internal/managers/apiresponse"
 )
 
+// GetAdvertisementsList возвращает результаты поиска объявлений по названию.
 func GetAdvertisementsList(t *testing.T, token, text string) models.AdvertisementsList {
 	t.Helper()
-	raw := advertisements.HttpGetAdvertisements(t, token, text)
-	defer raw.Body.Close()
-
-	body, err := io.ReadAll(raw.Body)
-	require.NoError(t, err)
-
+	raw := apiresponse.Read(t, advertisements.HttpGetAdvertisements(t, token, text))
 	var response models.AdvertisementsList
-	require.NoError(t, json.Unmarshal(body, &response))
+	apiresponse.Decode(t, raw, http.StatusOK, fmt.Sprintf("GET /advertisements с поиском по %q", text), &response)
 	return response
 }

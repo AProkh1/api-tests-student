@@ -29,17 +29,18 @@ func Read(t *testing.T, raw *http.Response) Response {
 }
 
 // Decode проверяет статус и разбирает JSON-ответ в переданную модель.
-func Decode(t *testing.T, response Response, status int, target any) {
+func Decode(t *testing.T, response Response, status int, operation string, target any) {
 	t.Helper()
-	require.Equalf(t, status, response.Status, "Неожиданный HTTP-статус, ответ: %s", response.Body)
-	require.NoErrorf(t, json.Unmarshal(response.Body, target), "Некорректный JSON: %s", response.Body)
+	require.Equalf(t, status, response.Status, "%s: неожиданный HTTP-статус, тело ответа: %s", operation, response.Body)
+	require.NoErrorf(t, json.Unmarshal(response.Body, target), "%s: не удалось разобрать HTTP %d как %T, тело ответа: %s",
+		operation, response.Status, target, response.Body)
 }
 
 // CheckError проверяет статус, код и сообщение ошибки API.
 func CheckError(t *testing.T, response Response, status int, expected Error) {
 	t.Helper()
 	var result Error
-	Decode(t, response, status, &result)
+	Decode(t, response, status, "Ответ об ошибке API", &result)
 	require.Equalf(t, expected.Error, result.Error, "Неожиданный код ошибки: %s", response.Body)
 	require.Equalf(t, expected.Message, result.Message, "Неожиданное сообщение об ошибке: %s", response.Body)
 	t.Logf("Результат: HTTP %d, error=%q, message=%q", response.Status, result.Error, result.Message)

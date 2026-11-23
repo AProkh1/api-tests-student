@@ -15,7 +15,7 @@ func TestFavoriteDuplicate(t *testing.T) {
 	owner := fixtures.Setup(t)
 	user := fixtures.SecondUser(t, owner.User.Id)
 	fields := fixtures.Fields()
-	ad := fixtures.CreateAdvertisement(t, owner.Token, fields)
+	ad := fixtures.CreateAdvertisement(t, owner.Token, fields, fixtures.AdvertisementPhoto(t))
 	t.Log("Подготовка: добавляем чужое объявление в избранное")
 	response := favorites.Add(t, user.Token, ad.ID)
 	require.Equalf(t, http.StatusCreated, response.Status, "Не удалось добавить в избранное: %s", response.Body)

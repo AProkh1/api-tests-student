@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	client "api-tests-template/internal/client/http/advertisements"
+	"api-tests-template/internal/managers/advertisements/models"
 	"api-tests-template/internal/managers/apiresponse"
 )
 
@@ -24,9 +25,9 @@ type Advertisement struct {
 }
 
 // Create отправляет данные объявления и возвращает ответ API.
-func Create(t *testing.T, token string, fields map[string]string, photo []byte) apiresponse.Response {
+func Create(t *testing.T, token string, fields map[string]string, photos ...models.PhotoFile) apiresponse.Response {
 	t.Helper()
-	return apiresponse.Read(t, client.HttpPostAdvertisement(t, token, fields, photo))
+	return apiresponse.Read(t, client.HttpPostAdvertisement(t, token, fields, photos...))
 }
 
 // Get возвращает ответ API для объявления по идентификатору.

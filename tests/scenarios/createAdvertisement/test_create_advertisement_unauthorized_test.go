@@ -10,12 +10,12 @@ import (
 
 func TestCreateAdvertisementUnauthorized(t *testing.T) {
 	base.SetupSuite()
+	photo := fixtures.AdvertisementPhoto(t)
 	for _, token := range []string{"", fixtures.InvalidToken} {
 		t.Run("token="+token, func(t *testing.T) {
 			t.Log("Шаг: создаём объявление без корректной авторизации")
-			response := advertisements.Create(t, token, fixtures.Fields(), fixtures.Photo(t))
+			response := advertisements.Create(t, token, fixtures.Fields(), photo)
 			fixtures.CheckUnauthorized(t, response, token)
-			t.Log("Результат: получена ошибка 401")
 		})
 	}
 }

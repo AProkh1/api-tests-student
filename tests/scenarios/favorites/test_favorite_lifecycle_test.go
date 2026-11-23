@@ -15,7 +15,7 @@ func TestFavoriteLifecycle(t *testing.T) {
 	owner := fixtures.Setup(t)
 	user := fixtures.SecondUser(t, owner.User.Id)
 	fields := fixtures.Fields()
-	ad, markDeleted := fixtures.CreateTrackedAdvertisement(t, owner.Token, fields)
+	ad, markDeleted := fixtures.CreateTrackedAdvertisement(t, owner.Token, fields, fixtures.AdvertisementPhoto(t))
 
 	t.Log("Шаг: добавляем чужое объявление в избранное")
 	added := favorites.Add(t, user.Token, ad.ID)

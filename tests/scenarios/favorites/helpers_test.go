@@ -14,7 +14,7 @@ import (
 func containsAdvertisement(t *testing.T, token, title, id string, expected bool) {
 	t.Helper()
 	var list favorites.List
-	apiresponse.Decode(t, favorites.ListByTitle(t, token, title), http.StatusOK, &list)
+	apiresponse.Decode(t, favorites.ListByTitle(t, token, title), http.StatusOK, "GET /favorites", &list)
 	found := false
 	for _, item := range list.Items {
 		if item.Advertisement.ID == id {
@@ -23,4 +23,5 @@ func containsAdvertisement(t *testing.T, token, title, id string, expected bool)
 		}
 	}
 	require.Equalf(t, expected, found, "Неверное состояние избранного для объявления %s: %+v", id, list.Items)
+	t.Logf("Результат: объявление %s присутствует в избранном: %t", id, found)
 }

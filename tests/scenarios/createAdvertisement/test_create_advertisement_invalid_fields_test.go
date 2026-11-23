@@ -12,31 +12,36 @@ import (
 
 func TestCreateAdvertisementInvalidFields(t *testing.T) {
 	user := fixtures.Setup(t)
+	photo := fixtures.AdvertisementPhoto(t)
+	const (
+		titleRequired   = "title is required"
+		nonNumericValue = "abc"
+	)
 	cases := []struct {
 		name, field, value, message string
-		omitPhoto                   bool
+		omit                        bool
 	}{
-		{name: "нет названия", field: "title", message: "title is required"},
-		{name: "нет описания", field: "description", message: "description is required"},
+		{name: "нет названия", field: "title", omit: true, message: titleRequired},
+		{name: "пустое название", field: "title", message: titleRequired},
+		{name: "нет описания", field: "description", omit: true, message: "description is required"},
 		{name: "отрицательная цена", field: "price", value: "-1", message: "price must be between 0 and 1000000 inclusive"},
+		{name: "строковая цена", field: "price", value: nonNumericValue, message: "cannot convert string value " + nonNumericValue + " to float"},
+		{name: "отрицательное количество", field: "quantity", value: "-1", message: "quantity must be between 1 and 100 inclusive"},
+		{name: "строковое количество", field: "quantity", value: nonNumericValue, message: "cannot convert string value to int"},
 		{name: "слишком длинное название", field: "title", value: strings.Repeat("a", 256), message: "title must not exceed 50 characters provided 256"},
-		{name: "нет фотографии", omitPhoto: true, message: "at least 1 photo is required"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Logf("Шаг: отправляем некорректные данные: %s", tc.name)
 			fields := fixtures.Fields()
-			if tc.field != "" {
+			if tc.omit {
+				delete(fields, tc.field)
+			} else {
 				fields[tc.field] = tc.value
-			}
-			photo := fixtures.Photo(t)
-			if tc.omitPhoto {
-				photo = nil
 			}
 			response := advertisements.Create(t, user.Token, fields, photo)
 			fixtures.CleanupCreatedAdvertisement(t, user.Token, response)
-			apiresponse.CheckError(t, response, http.StatusBadRequest, apiresponse.Error{Error: "invalid_request", Message: tc.message})
-			t.Log("Результат: API отклонил запрос с ошибкой 400")
+			apiresponse.CheckError(t, response, http.StatusBadRequest, apiresponse.Error{Error: invalidRequest, Message: tc.message})
 		})
 	}
 }

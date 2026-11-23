@@ -2,29 +2,37 @@ package advertisements
 
 import (
 	"bytes"
+	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"api-tests-template/internal/constants/path"
 	apiRunner "api-tests-template/internal/helpers/api-runner"
+	"api-tests-template/internal/managers/advertisements/models"
 )
 
 // HttpPostAdvertisement отправляет multipart-запрос создания объявления.
-func HttpPostAdvertisement(t *testing.T, token string, fields map[string]string, photo []byte) *http.Response {
+func HttpPostAdvertisement(t *testing.T, token string, fields map[string]string, photos ...models.PhotoFile) *http.Response {
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	for name, value := range fields {
 		require.NoError(t, writer.WriteField(name, value), "Не удалось записать поле %s", name)
 	}
-	if photo != nil {
-		part, err := writer.CreateFormFile("photos", "advertisement.jpg")
-		require.NoError(t, err, "Не удалось создать поле фотографии")
-		_, err = part.Write(photo)
-		require.NoError(t, err, "Не удалось записать фотографию")
+	for _, photo := range photos {
+		header := make(textproto.MIMEHeader)
+		header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{
+			"name": "photos", "filename": photo.Name,
+		}))
+		header.Set("Content-Type", http.DetectContentType(photo.Data))
+		part, err := writer.CreatePart(header)
+		require.NoError(t, err, "Не удалось создать часть для файла %q", photo.Name)
+		_, err = part.Write(photo.Data)
+		require.NoError(t, err, "Не удалось записать файл %q в multipart-запрос", photo.Name)
 	}
 	require.NoError(t, writer.Close(), "Не удалось завершить multipart-запрос")
 	return apiRunner.GetRunner().Auth(token).Create().Post(path.AdvertisementPath).
